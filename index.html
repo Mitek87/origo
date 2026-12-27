@@ -243,6 +243,7 @@ canvas{display:block}
 .tree .lv{white-space:nowrap;font-size:10px;font-weight:900;color:#a89ad8;margin-left:2px}
 .tree .seen{flex:none;font-style:normal;font-size:13px;font-weight:800;color:#a89ad8}
 .tree .x2{flex:none;font-size:12px;font-weight:900;color:#6a4ce0}
+textarea.bk{width:100%;height:96px;margin:8px 0;padding:8px;border:2px solid #d8d0f0;border-radius:12px;font:12px/1.3 ui-monospace,monospace;color:#3a2f70;background:#faf8ff;resize:none;word-break:break-all;box-sizing:border-box}
 </style>
 </head>
 <body>
@@ -548,7 +549,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = OR;
       emptyUse: 'Everything here is used up. Try "All" or another era.', emptyFav: 'Hold an item and tap the star to keep it here.', emptyFind: 'Nothing found.', emptyAny: 'Nothing here yet.', emptyEra: 'Nothing from this era yet. Combine things from earlier eras!',
       nothing: 'Nothing happens… try something else', nothingCond: 'These need something else', known: 'Already discovered', isNew: 'New!', trophy: 'Trophy!',
       needCond: 'Now choose a condition', lockedEra: 'Something stirs… unlock the next era first',
-      tapSlot: 'Tap or drag two things here', vSpace: 'Your star system', vSea: 'Under the sea', vPlanet: 'Back on the planet',
+      tapSlot: 'Tap or drag two things here', bkInfo: 'Progress backup: keep a copy so nothing is lost (new phone, reinstall, browser cleanup).', bkOut: 'Save backup', bkIn: 'Load backup', bkOutInfo: 'Your progress ({n} discoveries) as a code. Copy it to Notes or send it to yourself, or save it as a file.', bkCopy: 'Copy code', bkFile: 'Save as file', bkCopied: 'Code copied — paste it somewhere safe', bkInInfo: 'Paste a backup code, or pick a backup file. This replaces the current progress.', bkLoad: 'Load', bkFromFile: 'From file', bkLoaded: 'Progress loaded: {n} discoveries', bkBad: 'That is not a valid ORIGO backup', newVer: 'New version ready — tap here to refresh', vSpace: 'Your star system', vSea: 'Under the sea', vPlanet: 'Back on the planet',
       hint: 'Hint', hintNone: 'Nothing new is possible right now. Explore another era!', hintWait: 'Next hint in {s} s',
       hint1: 'Try to make {cat}', hint1c: 'Try to make {cat} — use {cond}', hint2: 'One ingredient: {a}', hint3: 'Recipe: {r}',
       aCat: 'something new',
@@ -575,7 +576,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = OR;
       emptyUse: 'Tu wszystko już wykorzystane. Zajrzyj do „Wszystko” albo innej epoki.', emptyFav: 'Przytrzymaj przedmiot i stuknij gwiazdkę, żeby go tu mieć.', emptyFind: 'Nic nie znaleziono.', emptyAny: 'Tu jeszcze nic nie ma.', emptyEra: 'Z tej epoki jeszcze nic. Łącz rzeczy z wcześniejszych epok!',
       nothing: 'Nic się nie dzieje… spróbuj inaczej', nothingCond: 'Tu potrzeba czegoś innego', known: 'To już odkryte', isNew: 'Nowe!', trophy: 'Trofeum!',
       needCond: 'Teraz wybierz warunek', lockedEra: 'Coś drgnęło… najpierw odblokuj kolejną epokę',
-      tapSlot: 'Stuknij albo przeciągnij tu dwie rzeczy', vSpace: 'Twój układ gwiezdny', vSea: 'Pod wodą', vPlanet: 'Z powrotem na planecie',
+      tapSlot: 'Stuknij albo przeciągnij tu dwie rzeczy', bkInfo: 'Kopia postępu: zachowaj ją, by nic nie przepadło (nowy telefon, ponowna instalacja, czyszczenie przeglądarki).', bkOut: 'Zapisz kopię', bkIn: 'Wczytaj kopię', bkOutInfo: 'Twój postęp ({n} odkryć) jako kod. Skopiuj go do Notatek albo wyślij sobie, możesz też zapisać plik.', bkCopy: 'Kopiuj kod', bkFile: 'Zapisz jako plik', bkCopied: 'Kod skopiowany — wklej go w bezpieczne miejsce', bkInInfo: 'Wklej kod kopii albo wybierz plik kopii. To zastąpi obecny postęp.', bkLoad: 'Wczytaj', bkFromFile: 'Z pliku', bkLoaded: 'Wczytano postęp: {n} odkryć', bkBad: 'To nie jest poprawna kopia ORIGO', newVer: 'Jest nowa wersja — stuknij tutaj, by odświeżyć', vSpace: 'Twój układ gwiezdny', vSea: 'Pod wodą', vPlanet: 'Z powrotem na planecie',
       hint: 'Podpowiedź', hintNone: 'Teraz nie da się zrobić nic nowego. Zajrzyj do innej epoki!', hintWait: 'Następna podpowiedź za {s} s',
       hint1: 'Spróbuj zrobić: {cat}', hint1c: 'Spróbuj zrobić: {cat} — użyj: {cond}', hint2: 'Jeden składnik: {a}', hint3: 'Przepis: {r}',
       aCat: 'coś nowego',
@@ -61659,6 +61660,8 @@ try {
     var lb = h('button', 'tg on', OR.lang === 'pl' ? 'Polski' : 'English'); lb.onclick = function () { setLang(OR.lang === 'pl' ? 'en' : 'pl'); openMenu(); }; row(T('lang'), lb);
     var bt = h('div', 'btns'), pg = h('button', 'btn', T('progress')); pg.onclick = openProgress; bt.appendChild(pg);
     var gs = h('button', 'btn', T('glyphs')); gs.onclick = glyphSheet; bt.appendChild(gs); c.appendChild(bt);
+    c.appendChild(h('div', 'k', T('bkInfo')));
+    var bk = h('div', 'btns'), ex = h('button', 'btn pri', T('bkOut')), im = h('button', 'btn', T('bkIn')); ex.onclick = exportSave; im.onclick = importSave; bk.appendChild(ex); bk.appendChild(im); c.appendChild(bk);
     var bt2 = h('div', 'btns'), rs = h('button', 'btn red', T('reset')); rs.onclick = function () {
       var q = h('div', 'card'); q.appendChild(h('h2', '', T('resetQ'))); var b2 = h('div', 'btns'), y = h('button', 'btn red', T('yes')), n = h('button', 'btn pri', T('no'));
       y.onclick = function () { resetGame(); closeModal(); }; n.onclick = openMenu; b2.appendChild(n); b2.appendChild(y); q.appendChild(b2); showModal(q);
@@ -61769,6 +61772,36 @@ try {
     tKey = 0; paintChips(); paintSlots(); paintHud(); paintMission(); G.key = ''; refreshLib(true);
   }
   function setLang(l) { OR.lang = OR.S.lang = l === 'pl' ? 'pl' : 'en'; applyLang(); save(); return OR.lang; }
+  /* ---------- progress backup: a text code (copy to Notes, send to yourself) or a file; works across Safari, the home-screen app and the computer ---------- */
+  function saveCode() { saveNow(); var j = OR.serialize(); return 'ORIGO1:' + btoa(unescape(encodeURIComponent(j))); }
+  function exportSave() {
+    var code = saveCode(), q = h('div', 'card'); q.appendChild(closeBtn()); q.appendChild(h('h2', '', T('bkOut'))); q.appendChild(h('div', 'k', T('bkOutInfo', { n: OR.S.n })));
+    var ta = h('textarea', 'bk'); ta.value = code; ta.readOnly = true; q.appendChild(ta);
+    var b = h('div', 'btns'), cp = h('button', 'btn pri', T('bkCopy')), fl = h('button', 'btn', T('bkFile'));
+    cp.onclick = function () { ta.focus(); ta.select(); var ok = false; try { if (navigator.clipboard) { navigator.clipboard.writeText(code); ok = true; } } catch (e) { } if (!ok) try { ok = document.execCommand('copy'); } catch (e) { } toast(T('bkCopied')); };
+    fl.onclick = function () { var a = document.createElement('a'), d = new Date(); a.href = URL.createObjectURL(new Blob([code], { type: 'text/plain' })); a.download = 'origo-zapis-' + d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate() + '.txt'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500); };
+    b.appendChild(cp); b.appendChild(fl); q.appendChild(b); showModal(q);
+  }
+  function loadCode(code) {
+    code = String(code || '').trim(); var m = /ORIGO1:([A-Za-z0-9+\/=\s]+)/.exec(code); if (!m) return false; var j;
+    try { j = decodeURIComponent(escape(atob(m[1].replace(/\s+/g, '')))); } catch (e) { return false; }
+    var old = OR.serialize(); if (!OR.deserialize(j)) { OR.deserialize(old); return false; }
+    slots = [null, null]; lastRes = null; view = { era: 0, filt: 'use', q: '', region: null }; queue = []; missionAt = null; hintIds = {};
+    W.sync(); W.setStage(OR.stage(), false); A.music(OR.stage()); paintSlots(); updateConds(); paintChips(); paintMission(); paintHud(); refreshLib(); saveNow(); return true;
+  }
+  function importSave() {
+    var q = h('div', 'card'); q.appendChild(closeBtn()); q.appendChild(h('h2', '', T('bkIn'))); q.appendChild(h('div', 'k', T('bkInInfo')));
+    var ta = h('textarea', 'bk'); ta.placeholder = 'ORIGO1:…'; q.appendChild(ta);
+    var b = h('div', 'btns'), go = h('button', 'btn pri', T('bkLoad')), fl = h('button', 'btn', T('bkFromFile')), fi = h('input'); fi.type = 'file'; fi.accept = '.txt,text/plain'; fi.style.display = 'none';
+    function done(ok) { if (ok) { closeModal(); toast(T('bkLoaded', { n: OR.S.n })); A.ui('isNew'); } else { toast(T('bkBad')); A.ui('nope'); } }
+    go.onclick = function () { done(loadCode(ta.value)); };
+    fl.onclick = function () { fi.click(); }; fi.onchange = function () { var f = fi.files && fi.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { done(loadCode(r.result)); }; r.readAsText(f); };
+    b.appendChild(go); b.appendChild(fl); q.appendChild(b); q.appendChild(fi); showModal(q);
+  }
+  /* ask the browser to keep our save (iOS/Android may clear site data otherwise) */
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { }
+  /* a new version arrived (the app's service worker took over): offer a reload instead of a reinstall */
+  try { if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', function () { saveNow(); toast(T('newVer')); var t = $('#toast'); if (t) t.onclick = function () { saveNow(); location.reload(); }; }); } catch (e) { }
   function resetGame() {
     try { localStorage.removeItem(OR.SAVE_KEY); } catch (e) { }
     OR.newGame(true); slots = [null, null]; lastRes = null; view = { era: 0, filt: 'use', q: '', region: null }; queue = []; missionAt = null; playT = 0; hintIds = {};
