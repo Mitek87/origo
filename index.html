@@ -59547,7 +59547,7 @@ Object.assign(OR.ICON_FIX, {
 /* ORIGO audio: every sound is synthesised with WebAudio. Effects per reaction fx, UI sounds, generative ambient music per era. */
 (function () {
   'use strict';
-  var A = OR.Audio = {}, ac = null, sfxG, musG, delay, rev = null, revG = null, sfxR = null, noiseBuf, timer = null, era = 0, drone = null, step = 0;
+  var A = OR.Audio = {}, ac = null, sfxG, musG, delay, rev = null, revG = null, sfxR = null, noiseBuf, timer = null, era = 0, drone = null, step = 0, theme = null, themeG = null, themeOn = false; /* v75: the Suno main theme (music/origo_theme.mp3) streams through the music bus; the synth pieces are the fallback */
   var ERAS = {
     1: { root: 57, sc: [0, 3, 5, 7, 10], wave: 'sine', ms: 620, p: 0.42, oct: [1, 2], vol: 0.11 },
     2: { root: 50, sc: [0, 2, 3, 5, 7, 9, 10], wave: 'triangle', ms: 560, p: 0.5, oct: [1, 2], vol: 0.1 },
@@ -59571,13 +59571,28 @@ Object.assign(OR.ICON_FIX, {
       /* v48: a soft generated hall (decaying stereo noise) under the music and a little under the effects */
       try { rev = ac.createConvolver(); var L = Math.floor(ac.sampleRate * 2.4), ib = ac.createBuffer(2, L, ac.sampleRate); for (var ch = 0; ch < 2; ch++) { var q = ib.getChannelData(ch); for (var j = 0; j < L; j++) q[j] = (Math.random() * 2 - 1) * Math.pow(1 - j / L, 3.2) * (j < 400 ? j / 400 : 1); } rev.buffer = ib; revG = ac.createGain(); revG.gain.value = 0.32; rev.connect(revG); revG.connect(ac.destination); musG.connect(rev); sfxR = ac.createGain(); sfxR.gain.value = 0.14; sfxG.connect(sfxR); sfxR.connect(rev); } catch (e) { rev = null; }
       noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); var d = noiseBuf.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      startTheme();
       if (era) A.music(era, true);
     } catch (e) { ac = null; return false; }
     return true;
   };
+  function startTheme() {
+    if (theme || !ac || !window.Audio) return;
+    try {
+      var el = new Audio(); el.loop = true; el.preload = 'auto'; el.src = 'music/origo_theme.mp3';
+      themeG = ac.createGain(); themeG.gain.value = 0.0001; ac.createMediaElementSource(el).connect(themeG); themeG.connect(musG); theme = el;
+      el.addEventListener('playing', function () {
+        if (!themeOn) { themeOn = true; themeG.gain.setTargetAtTime(0.85, ac.currentTime, 1.2); if (drone) try { drone.g.gain.setTargetAtTime(0.0001, ac.currentTime, 0.8); } catch (e) { } }
+      });
+      el.addEventListener('error', function () { themeOn = false; theme = null; if (era) A.music(era, true); });
+      if (OR.S.mus) { var pr = el.play(); if (pr && pr.catch) pr.catch(function () { }); }
+      document.addEventListener('visibilitychange', function () { if (!theme) return; if (document.hidden) theme.pause(); else if (OR.S.mus) { var q = theme.play(); if (q && q.catch) q.catch(function () { }); } });
+    } catch (e) { theme = null; themeOn = false; }
+  }
+  A.theme = function () { return themeOn; };
   A.ready = function () { return !!ac; };
   A.setSnd = function (on) { if (ac) sfxG.gain.setTargetAtTime(on ? 0.8 : 0, ac.currentTime, 0.05); };
-  A.setMus = function (on) { if (ac) musG.gain.cancelScheduledValues(ac.currentTime); if (ac) musG.gain.setTargetAtTime(on ? 0.55 : 0, ac.currentTime, 0.2); };
+  A.setMus = function (on) { if (ac) musG.gain.cancelScheduledValues(ac.currentTime); if (ac) musG.gain.setTargetAtTime(on ? 0.55 : 0, ac.currentTime, 0.2); if (theme) { if (on) { var q = theme.play(); if (q && q.catch) q.catch(function () { }); } else theme.pause(); } };
   function tone(f, at, dur, type, vol, f2, out) {
     var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + (at || 0);
     o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dur);
@@ -59670,7 +59685,7 @@ Object.assign(OR.ICON_FIX, {
     o.connect(g); g.connect(musG); if (out2) g.connect(delay); o.start(t); o.stop(t + len + 0.05);
   }
   function tick() {
-    if (!ac || !OR.S.mus || ac.state !== 'running') return;
+    if (!ac || !OR.S.mus || ac.state !== 'running' || themeOn) return;
     var E = ERAS[era] || ERAS[1]; if (!piece) piece = compose(era);
     var bi = Math.floor(step / 8) % piece.bars.length, si = step % 8, bar = piece.bars[bi], t = ac.currentTime + 0.05, sec = E.ms / 1000;
     if (bi === 0 && si === 0 && step) piece.rep++;
@@ -59688,6 +59703,7 @@ Object.assign(OR.ICON_FIX, {
   A.music = function (n, force) {
     if (n === era && !force) return; era = n; piece = null; step = 0;
     if (!ac) return;
+    if (themeOn) return;
     if (drone) { try { drone.g.gain.setTargetAtTime(0.0001, ac.currentTime, 0.6); drone.o1.stop(ac.currentTime + 3); drone.o2.stop(ac.currentTime + 3); } catch (e) { } }
     var E = ERAS[era] || ERAS[1], o1 = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain(), lp = ac.createBiquadFilter();
     o1.type = o2.type = 'triangle'; o1.frequency.value = hz(E.root - 12); o2.frequency.value = hz(E.root - 5) * 1.003; lp.type = 'lowpass'; lp.frequency.value = 500;
