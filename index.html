@@ -838,9 +838,24 @@ img.shimg{width:100%;border-radius:14px;margin:6px 0;-webkit-touch-callout:defau
 .card.sett>.k{margin-top:18px;padding-top:14px;border-top:1.5px solid #f0ecff;font-size:13.5px;line-height:1.35;color:#6a5fa0}
 .card.sett>.k+.btns{margin-top:10px}
 @keyframes hubIn{from{opacity:0;transform:translateY(10px) scale(.97)}}
+/* v81: the menu fits a 390x844 phone; the Settings / Main menu row stays in view (sticky) even when the card scrolls */
+.card.hub{padding-bottom:0}
+.card.hub h3{margin:12px 0 6px}
+.card.hub .hubg{gap:7px}
+.card.hub .hubt{padding:9px 11px 9px;gap:5px}
+.card.hub .hubt canvas{width:30px!important;height:30px!important}
+.card.hub .hubf{position:sticky;bottom:0;z-index:3;margin:12px -18px 0;padding:10px 18px 14px;background:#fff;box-shadow:0 -10px 14px -10px rgba(40,20,110,.18)}
+@media (max-height:700px){.card.hub .hubt small{display:none}}
+/* v81: the fact of a discovery: smaller and a little see-through, so the planet shows behind it; a tap hides it */
+#toast.why{font-size:12.5px;font-weight:700;line-height:1.3;padding:7px 12px;max-width:86%;background:rgba(255,251,232,.88);pointer-events:auto;cursor:pointer}
 </style>
 </head>
 <body>
+<div id="ldr" style="position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(circle at 50% 38%,#3a2580,#1a0f3d 70%);color:#e9e2ff;font:800 15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;transition:opacity .5s">
+<style>#ldr .lo{font-size:42px;letter-spacing:.18em;background:linear-gradient(90deg,#ffb84a,#ff6b9a,#8a7bff,#4ad0ff);-webkit-background-clip:text;background-clip:text;color:transparent}#ldr .lb{width:180px;height:6px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}#ldr .lb i{display:block;height:100%;width:6%;border-radius:3px;background:linear-gradient(90deg,#ffb84a,#ff6b9a);transition:width .4s}#ldr .ld{display:flex;gap:10px}#ldr .ld b{width:12px;height:12px;border-radius:50%;animation:ldp 1.2s ease-in-out infinite}#ldr .ld b:nth-child(1){background:#ff6b6b}#ldr .ld b:nth-child(2){background:#9aa0b4;animation-delay:.2s}#ldr .ld b:nth-child(3){background:#4ab0ff;animation-delay:.4s}@keyframes ldp{50%{transform:translateY(-9px) scale(1.15)}}#ldr.out{opacity:0;pointer-events:none}</style>
+<div class="lo">ORIGO</div><div class="ld"><b></b><b></b><b></b></div><div class="lb"><i></i></div><div class="lt" style="opacity:.75;font-weight:700;font-size:13px"></div>
+<script>(function(){var l=(navigator.language||'en').slice(0,2),m={pl:'Wczytywanie wszechświata…',de:'Das Universum lädt…',es:'Cargando el universo…',uk:'Всесвіт завантажується…'},e=document.querySelector('#ldr .lt'),b=document.querySelector('#ldr .lb i'),t0=Date.now();e.textContent=m[l]||'Loading the universe…';(function f(){var d=document.getElementById('ldr');if(!d||d.classList.contains('out'))return;var s=(Date.now()-t0)/1000;b.style.width=Math.round(6+88*(1-Math.exp(-s/9)))+'%';setTimeout(f,250);})();})();</script>
+</div>
 <div id="app">
   <section id="top">
     <canvas id="world"></canvas>
@@ -78641,7 +78656,7 @@ var Milestones = (function () {
       page(function (c) { var r = h('div', 'frow'); ['proton', 'neutron', 'electron'].forEach(function (id, i) { var cv = U.itemCv(OR.byId[id], 54); cv.style.animationDelay = (i * 0.25) + 's'; r.appendChild(cv); }); c.appendChild(r); c.appendChild(line('fbig', T('fin1'), 0.8)); c.appendChild(line('', T('fin1b'), 1.6)); }, 5200),
       page(function (c) {
         c.appendChild(line('cap', T('finChron'), 0));
-        OR.eraList.forEach(function (n, i) { var r = h('div', 'fera'); r.style.animationDelay = (0.4 + i * 0.5) + 's'; var ei = OR.ERA_ICON[n] || OR.ERA_ICON[1]; r.appendChild(U.glyphCv(ei[0], ei[1], 34)); r.appendChild(h('span', '', T('era' + n))); r.appendChild(h('i', '', T('eraLine' + n))); r.appendChild(h('b', '', (S.ec[n] || 0) + '/' + OR.eraItems[n].length)); c.appendChild(r); });
+        OR.eraList.forEach(function (n, i) { var r = h('div', 'fera'); r.style.animationDelay = (0.3 + i * 0.32) + 's'; var ei = OR.ERA_ICON[n] || OR.ERA_ICON[1]; r.appendChild(U.glyphCv(ei[0], ei[1], 34)); r.appendChild(h('span', '', T('era' + n))); r.appendChild(h('i', '', T('eraLine' + n))); r.appendChild(h('b', '', (S.ec[n] || 0) + '/' + OR.eraItems[n].length)); c.appendChild(r); });
       }, 9500),
       page(function (c) {
         c.appendChild(line('cap', T('finYou'), 0));
@@ -78705,8 +78720,13 @@ var Milestones = (function () {
     }
     U.showModal(c);
   };
+  /* v81: the result waits until the player's hands are off the table (max 4 s): it used to pop up mid-combination and eat the tap on a condition */
+  var lastTap = 0; try { document.addEventListener('pointerdown', function () { lastTap = performance.now(); }, { capture: true, passive: true }); } catch (e) { }
   function sprintOver() {
     var r = P.sprintEnd(); if (!r) return; P.tick(0);
+    (function wait(n) { if (n < 8 && performance.now() - lastTap < 1600) { setTimeout(function () { wait(n + 1); }, 500); return; } sprintShow(r); })(0);
+  }
+  function sprintShow(r) {
     var c = h('div', 'card unl spr'); c.appendChild(medalCv(r.tier, 'hourglass', 110, r.tier >= 0));
     c.appendChild(h('div', 'big1', T('sprEnd'))); c.appendChild(h('div', 'big2', T('sprRes', { n: r.n }) + (r.record && r.n ? ' · ' + T('sprRec') : '')));
     c.appendChild(h('div', 'k', '+' + P.fmt(r.bonus) + ' ★'));
@@ -83584,7 +83604,12 @@ var Milestones = (function () {
           if (o.classList.contains('era')) {
             var n = OR.stage(); setTimeout(function () { var go = o.querySelector('.ego'); if (!go || o.querySelector('.shbtn')) return; var b = shareBtn(T('shShare'), function () { SH.era(n); }, 'eshare'); go.parentNode.insertBefore(b, go.nextSibling); }, 0);
           } else if (o.classList.contains('fin')) {
-            var fb = shareBtn(T('shShare'), function () { SH.finale(); }, 'fshare'); o.appendChild(fb);
+            /* v81: the button joins the end buttons on the last page (it stood alone in a corner the whole finale) */
+            var k = 0, iv = setInterval(function () {
+              if (++k > 400 || !o.parentNode) { clearInterval(iv); return; }
+              var bx = o.querySelector('.fbtn'); if (!bx || o.querySelector('.fshare')) return;
+              clearInterval(iv); bx.appendChild(shareBtn(T('shShare'), function () { SH.finale(); }, 'fshare'));
+            }, 300);
           }
         });
       });
@@ -83627,7 +83652,7 @@ var Milestones = (function () {
   var css = [
     '.shbtn{display:flex;align-items:center;justify-content:center;gap:6px;margin:8px auto 4px;font-weight:900}',
     '.ov .eshare{flex:none;align-self:center;width:auto;height:auto;min-height:0;max-width:80%;padding:9px 18px;font-size:15px;border-radius:14px;margin-top:10px;background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.4);animation:q72in .4s 2.6s both}',
-    '.ov.fin .fshare{position:absolute;left:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:5;background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.4);margin:0;padding:8px 14px;font-size:14px}',
+    '.ov.fin .fshare{display:flex;align-items:center;justify-content:center;width:100%;margin:10px 0 0;background:rgba(255,255,255,.14);color:#fff;border:1.5px solid rgba(255,255,255,.45);font-size:15px}',
     '.card.shd .shimg{display:block;width:72%;margin:4px auto 8px;border-radius:14px;box-shadow:0 6px 20px rgba(30,10,80,.3)}',
     '.card.shd textarea.sh{height:74px;font-size:13px}',
     '.shg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 4px}',
@@ -168606,7 +168631,7 @@ OR.MOREX.uk.w["human+pottery|"] = "Коли села стали потребув
   function msg(s, good) { msgEl.textContent = s || ''; msgEl.className = good ? 'good' : ''; msgEl.style.opacity = 1; clearTimeout(msgT); if (s) msgT = setTimeout(function () { msgEl.style.opacity = 0; }, 4200); }
   var toastT = 0;
   function toast(node, ms) {
-    toastEl._why = 0; toastEl._fq = 0; toastEl.innerHTML = ''; if (typeof node === 'string') toastEl.textContent = node; else toastEl.appendChild(node);
+    toastEl._why = 0; toastEl._fq = 0; toastEl.onclick = null; toastEl.innerHTML = ''; if (typeof node === 'string') toastEl.textContent = node; else toastEl.appendChild(node);
     toastEl.className = 'on'; clearTimeout(toastT); toastT = setTimeout(function () { toastEl.className = ''; }, ms || 5200);
   }
   /* v69: automatic messages (a fact, a world event, the end of the tutorial) wait their turn in one feedback queue (08h_v69.js), so they never sit on a medal or another message */
@@ -168699,7 +168724,7 @@ OR.MOREX.uk.w["human+pottery|"] = "Коли села стали потребув
     popEl(se, 'isnew');
     lastRec = r.rec; onNew(r.item, r.unlocked, r.mission); if (PL && PL.onResult) PL.onResult(r.rec);
     var wy = OR.why(r.rec), wid = r.item.id; clearTimeout(whyT);
-    if (wy && OR.FQ) OR.FQ.push({ k: 'why', pri: 1, ms: 7000, soft: 3000, ttl: 9000, delay: 1300, run: function () { if (whyFor !== wid) return false; toast('💡 ' + wy, 7400); toastEl._why = 1; var tk = toastEl._fq = 'why' + wid; this.end = function () { if (toastEl._fq === tk) toastEl.className = ''; }; } }); /* v69: the lowest priority; it steps aside after 3 s when something else waits */
+    if (wy && OR.FQ) OR.FQ.push({ k: 'why', pri: 1, ms: 7000, soft: 3000, ttl: 9000, delay: 1300, run: function () { if (whyFor !== wid) return false; toast('💡 ' + wy, Math.min(7400, 3800 + wy.length * 30)); toastEl.classList.add('why'); toastEl.onclick = function () { toastEl.className = ''; }; toastEl._why = 1; /* v81: shorter for a short fact, smaller, a tap hides it (it sat on the planet) */ var tk = toastEl._fq = 'why' + wid; this.end = function () { if (toastEl._fq === tk) toastEl.className = ''; }; } }); /* v69: the lowest priority; it steps aside after 3 s when something else waits */
     else if (wy) whyT = setTimeout(function () { if (whyFor !== wid) return; toast('💡 ' + wy, 9000); toastEl._why = 1; }, kindNew ? 3200 : 1600); /* v66: after the new-kind label; v68: only while it is still the latest discovery */
     updateConds();
   }
@@ -169474,6 +169499,8 @@ OR.MOREX.uk.w["human+pottery|"] = "Коли села стали потребув
 
   /* ---------- boot ---------- */
   function boot() {
+    /* v81: the loading screen (index.tpl.html) fades once the first frame after boot is drawn */
+    requestAnimationFrame(function () { requestAnimationFrame(function () { var ld = document.getElementById('ldr'); if (!ld) return; var b = ld.querySelector('.lb i'); if (b) b.style.width = '100%'; setTimeout(function () { ld.classList.add('out'); setTimeout(function () { if (ld.parentNode) ld.parentNode.removeChild(ld); }, 600); }, 250); }); });
     OR.finalize(); load();
     OR.lang = OR.okLang(OR.S.lang) ? OR.S.lang : OR.detectLang(navigator.languages && navigator.languages.length ? navigator.languages : navigator.language || ''); /* v46: first run picks the phone's language if ORIGO has it */
     app = $('#app'); top = $('#top'); table = $('#table'); grid = $('#grid'); gin = $('#gin'); msgEl = $('#msg'); toastEl = $('#toast'); modal = $('#modal'); hand = $('#hand'); ghost = $('#ghost');
