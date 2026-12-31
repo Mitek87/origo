@@ -1,5 +1,5 @@
-var C = 'origo-v81', F = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+var C = 'origo-v82', F = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(C).then(function (c) { return c.addAll(F); })); self.skipWaiting(); });
 self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (k) { return Promise.all(k.filter(function (n) { return n !== C; }).map(function (n) { return caches.delete(n); })); })); self.clients.claim(); });
-/* network first so updates arrive; the cache answers when offline */
-self.addEventListener('fetch', function (e) { if (e.request.method !== 'GET') return; e.respondWith(fetch(e.request).then(function (r) { var cp = r.clone(); caches.open(C).then(function (c) { c.put(e.request, cp); }); return r; }).catch(function () { return caches.match(e.request).then(function (r) { return r || caches.match('index.html'); }); })); });
+/* network first so updates arrive; the cache answers when offline; only good answers are kept (music is kept once it has played) */
+self.addEventListener('fetch', function (e) { if (e.request.method !== 'GET' || e.request.url.indexOf(self.location.origin) !== 0) return; e.respondWith(fetch(e.request).then(function (r) { if (r && r.ok && r.status === 200) { var cp = r.clone(); caches.open(C).then(function (c) { c.put(e.request, cp); }); } return r; }).catch(function () { return caches.match(e.request).then(function (r) { return r || caches.match('index.html'); }); })); });

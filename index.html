@@ -7,6 +7,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>ORIGO</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="ORIGO">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="ORIGO: od trzech cząstek do całego wszechświata. 4506 rzeczy do odkrycia, gra w przeglądarce.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ORIGO">
@@ -18,6 +23,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://mitek87.github.io/origo/og.png">
+
 <style>*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;background:#120a2c;overflow:hidden;overscroll-behavior:none}
 body{font-family:ui-rounded,"SF Pro Rounded","Nunito","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:#2c2258;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -848,6 +854,10 @@ img.shimg{width:100%;border-radius:14px;margin:6px 0;-webkit-touch-callout:defau
 @media (max-height:700px){.card.hub .hubt small{display:none}}
 /* v81: the fact of a discovery: smaller and a little see-through, so the planet shows behind it; a tap hides it */
 #toast.why{font-size:12.5px;font-weight:700;line-height:1.3;padding:7px 12px;max-width:86%;background:rgba(255,251,232,.88);pointer-events:auto;cursor:pointer}
+/* v81 (layout audit at 320x568): bigger tap targets for the fold headers and the filter chips; the HUD era name shrinks on narrow phones */
+.card h3.fold{padding-top:5px;padding-bottom:5px}
+.chip{min-height:32px;display:inline-flex;align-items:center}
+@media (max-width:350px){#prog .en{font-size:13px}#prog .pc{font-size:10px}}
 </style>
 </head>
 <body>
@@ -75731,7 +75741,7 @@ var Milestones = (function () {
         if (!EA.job || EA.job.dead || EA.jw !== EA.tgt) { EA.job = Ea.rasterJob(EA.tgt, TW, TH, { out: EA.hi }); EA.jw = EA.tgt; }
         if (EA.job.step(budget)) { EA.hi = EA.job.out; EA.job = null; EA.cur = EA.tgt; EA.ap = { g: earthApplyGen(EA.hi), t: EA.tgt, full: true, r: EA.hi }; }
       }
-    } catch (er) { EA.err = (EA.err || 0) + 1; EA.init = null; EA.job = null; EA.ap = null; if (EA.err > 3) EA.on = false; else EA.wait = performance.now() + 800; (window.OR_ERR = window.OR_ERR || []).push('planet3d earth: ' + er.message); } // v29: a failed step is retried (three times), it does not switch the Earth off for good
+    } catch (er) { EA.err = (EA.err || 0) + 1; EA.init = null; EA.job = null; EA.ap = null; if (EA.err > 3) EA.on = false; else EA.wait = performance.now() + 800; (window.OR_ERR = window.OR_ERR || []).push('planet3d earth: ' + er.message); if (!window.OR_ERR_STACK) window.OR_ERR_STACK = String(er.stack || '').slice(0, 1500); } // v29: a failed step is retried (three times), it does not switch the Earth off for good
     finally { var ms = performance.now() - t0; EA.slice = ms; if (ms > EA.spike) EA.spike = ms; }
   }
   API.earth = function (t, o) {
@@ -80879,6 +80889,8 @@ var Milestones = (function () {
   var styled = false;
   function h(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
   function host() { if (!styled) { styled = true; var st = h('style'); st.textContent = CSS; document.head.appendChild(st); } return document.getElementById('app') || document.body; }
+  /* v81: the replay buttons (.cinb, in Progress and the Showcase) need these styles before any scene has played: they showed as a bare 14x21 px glyph */
+  setTimeout(function () { if (document.head) host(); }, 0);
   function calm() { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
   function mkCtx(cv, w, hh, n) {
     var d = Math.min(2, OR.dpr ? OR.dpr() : (window.devicePixelRatio || 1)), x; cv.width = Math.round(w * d); cv.height = Math.round(hh * d); x = cv.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0);
@@ -83671,6 +83683,42 @@ var Milestones = (function () {
   SH.init = function (api) {
     U = api; var st = h('style'); st.textContent = css; document.head.appendChild(st);
     watch(); hookShowcase(); hookNew();
+  };
+})();
+
+/* ==== 08q_names81.js ==== */
+/* v81: the name audit found pairs of different things that showed the SAME name in one language (Polish "Termit" was both the
+   insect and the welding mix, German "Quark" both the particle and the cheese...). One of each pair gets a clearer name here.
+   The lookup goes through OR.nmIn, so tiles, cards, search, share texts and riddles all get it. */
+(function () {
+  'use strict';
+  var FIX = {
+    en: { adobe_e2: 'Adobe', smog_e6: 'Industrial smog' },
+    pl: { gunmetal_e2: 'Brąz armatni', thermite_e2: 'Mieszanka termitowa', prairie: 'Preria', mud_brick: 'Cegła mułowa', bulb: 'Cebulka',
+      cake: 'Tort', smog_e6: 'Smog przemysłowy', record_player_e6: 'Adapter' },
+    de: { blossom: 'Baumblüte', mill_scale_e2: 'Hammerschlag', base: 'Base', conductor_e2: 'Elektrischer Leiter', bulb: 'Blumenzwiebel',
+      cottage_cheese: 'Hüttenkäse', whirlpool: 'Wasserwirbel', soft_drink_e2: 'Erfrischungsgetränk', smog_e6: 'Industriesmog' },
+    es: { playa: 'Lecho seco', moho: 'Discontinuidad de Moho', anthill: 'Montículo de hormigas', fireplace: 'Chimenea de salón', bleach_e2: 'Blanqueador',
+      mesa: 'Mesa tabular', bench: 'Banca', spinning_wheel: 'Torno de hilar', windlass: 'Molinete de mano', noria: 'Noria hidráulica', smog_e6: 'Smog industrial' },
+    uk: { spring_flood: 'Весняна повінь', anthill: 'Мурашина купа', prairie: 'Прерія', samara: 'Насінина-крилатка', bench: 'Лавка',
+      comb: 'Гребінь', pantry: 'Кладова', bee_smoker: 'Пасічний димар', hay_meadow: 'Сіножать', watering_can: 'Садова лійка',
+      raincoat_e6: 'Плащ-дощовик', smog_e6: 'Промисловий смог' }
+  };
+  OR.NAMEFIX = FIX;
+  /* the search index (it.s, built in OR.finalize) also learns the new names */
+  var fin = OR.finalize;
+  if (fin) OR.finalize = function () {
+    var r = fin.apply(this, arguments);
+    var plain = function (t) { return String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l'); };
+    for (var l in FIX) for (var id in FIX[l]) { var it = OR.byId[id]; if (it && it.s) it.s += '|' + plain(FIX[l][id]); }
+    return r;
+  };
+  var base = OR.nmIn;
+  if (!base) return;
+  OR.nmIn = function (it, l) {
+    if (!it) return ''; l = l || OR.lang;
+    var f = FIX[l]; if (f && f[it.id]) return f[it.id];
+    return base(it, l);
   };
 })();
 
@@ -168622,7 +168670,13 @@ OR.MOREX.uk.w["human+pottery|"] = "Коли села стали потребув
   var saveT = 0;
   function save() { clearTimeout(saveT); saveT = setTimeout(saveNow, 300); }
   function saveNow() { try { localStorage.setItem(OR.SAVE_KEY, OR.serialize()); } catch (e) { } }
-  function load() { try { var s = localStorage.getItem(OR.SAVE_KEY); if (s && OR.deserialize(s)) return true; } catch (e) { } OR.newGame(); return false; }
+  function load() {
+    var s = null;
+    try { s = localStorage.getItem(OR.SAVE_KEY); if (s && OR.deserialize(s)) return true; } catch (e) { }
+    /* v81: a save that cannot be read is kept aside before the new game overwrites it (it was lost for good); a fix or the backup screen can bring it back */
+    try { if (s && s.length > 2) localStorage.setItem(OR.SAVE_KEY + '_bad', s); } catch (e) { }
+    OR.newGame(); return false;
+  }
   function eraCol(n) { return (OR.ERA_ICON[n] || OR.ERA_ICON[1])[1]; }
   function eraGlyph(n) { return (OR.ERA_ICON[n] || OR.ERA_ICON[1])[0]; }
 
@@ -169500,7 +169554,7 @@ OR.MOREX.uk.w["human+pottery|"] = "Коли села стали потребув
   /* ---------- boot ---------- */
   function boot() {
     /* v81: the loading screen (index.tpl.html) fades once the first frame after boot is drawn */
-    requestAnimationFrame(function () { requestAnimationFrame(function () { var ld = document.getElementById('ldr'); if (!ld) return; var b = ld.querySelector('.lb i'); if (b) b.style.width = '100%'; setTimeout(function () { ld.classList.add('out'); setTimeout(function () { if (ld.parentNode) ld.parentNode.removeChild(ld); }, 600); }, 250); }); });
+    requestAnimationFrame(function () { requestAnimationFrame(function () { var ld = document.getElementById('ldr'); if (!ld) return; /* v82: the 3D planet's one-time build (~0.6 s, longer on phones) runs here, under the loading screen, not in the first tap on Play */ try { if (OR.Planet3D && !OR.Planet3D.off) OR.Planet3D.ok(true); } catch (e) { } var b = ld.querySelector('.lb i'); if (b) b.style.width = '100%'; setTimeout(function () { ld.classList.add('out'); setTimeout(function () { if (ld.parentNode) ld.parentNode.removeChild(ld); }, 600); }, 250); }); });
     OR.finalize(); load();
     OR.lang = OR.okLang(OR.S.lang) ? OR.S.lang : OR.detectLang(navigator.languages && navigator.languages.length ? navigator.languages : navigator.language || ''); /* v46: first run picks the phone's language if ORIGO has it */
     app = $('#app'); top = $('#top'); table = $('#table'); grid = $('#grid'); gin = $('#gin'); msgEl = $('#msg'); toastEl = $('#toast'); modal = $('#modal'); hand = $('#hand'); ghost = $('#ghost');
@@ -169632,5 +169686,6 @@ OR.three = function () {
 
   return OR.three.m = exports;
 };</script>
+<script>if ("serviceWorker" in navigator) addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });</script>
 </body>
 </html>
