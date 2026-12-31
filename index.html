@@ -59576,23 +59576,38 @@ Object.assign(OR.ICON_FIX, {
     } catch (e) { ac = null; return false; }
     return true;
   };
-  function startTheme() {
-    if (theme || !ac || !window.Audio) return;
+  /* v76: one Suno track per era (music/era1..era7.mp3), crossfaded on era change; music/origo_theme.mp3 covers any era
+     whose file is missing, and the synth pieces play only when no file loads at all (e.g. an offline single-file copy) */
+  var TR = {}, cur = null, bad = {}, visHook = false;
+  function want(n) { var k = 'era' + n; return bad[k] ? (bad.origo_theme ? null : 'origo_theme') : k; }
+  function fadeTo(name) {
+    if (!ac || !window.Audio) return;
+    if (!name) { themeOn = false; theme = null; cur = null; if (era) { var e0 = era; era = -1; A.music(e0, true); } return; }
+    if (cur === name) return;
+    var old = cur ? TR[cur] : null; cur = name;
+    var t = TR[name];
     try {
-      var el = new Audio(); el.loop = true; el.preload = 'auto'; el.src = 'music/origo_theme.mp3';
-      themeG = ac.createGain(); themeG.gain.value = 0.0001; ac.createMediaElementSource(el).connect(themeG); themeG.connect(musG); theme = el;
-      el.addEventListener('playing', function () {
-        if (!themeOn) { themeOn = true; themeG.gain.setTargetAtTime(0.85, ac.currentTime, 1.2); if (drone) try { drone.g.gain.setTargetAtTime(0.0001, ac.currentTime, 0.8); } catch (e) { } }
-      });
-      el.addEventListener('error', function () { themeOn = false; theme = null; if (era) A.music(era, true); });
-      if (OR.S.mus) { var pr = el.play(); if (pr && pr.catch) pr.catch(function () { }); }
-      document.addEventListener('visibilitychange', function () { if (!theme) return; if (document.hidden) theme.pause(); else if (OR.S.mus) { var q = theme.play(); if (q && q.catch) q.catch(function () { }); } });
-    } catch (e) { theme = null; themeOn = false; }
+      if (!t) {
+        var el = new Audio(); el.loop = true; el.preload = 'auto'; el.src = 'music/' + name + '.mp3';
+        var g = ac.createGain(); g.gain.value = 0.0001; ac.createMediaElementSource(el).connect(g); g.connect(musG);
+        t = TR[name] = { el: el, g: g };
+        el.addEventListener('playing', function () {
+          if (cur !== name) return;
+          themeOn = true; theme = el; g.gain.cancelScheduledValues(ac.currentTime); g.gain.setTargetAtTime(0.85, ac.currentTime, 1.0);
+          if (drone) try { drone.g.gain.setTargetAtTime(0.0001, ac.currentTime, 0.8); } catch (e) { }
+        });
+        el.addEventListener('error', function () { bad[name] = true; delete TR[name]; if (cur === name) { cur = null; fadeTo(want(era)); } });
+      } else { t.el.currentTime = 0; }
+      if (OR.S.mus) { var pr = t.el.play(); if (pr && pr.catch) pr.catch(function () { }); }
+    } catch (e) { bad[name] = true; cur = null; }
+    if (old) { try { old.g.gain.cancelScheduledValues(ac.currentTime); old.g.gain.setTargetAtTime(0.0001, ac.currentTime, 0.9); var oe = old.el; setTimeout(function () { if (!TR[cur] || TR[cur].el !== oe) oe.pause(); }, 4500); } catch (e) { } }
+    if (!visHook) { visHook = true; document.addEventListener('visibilitychange', function () { var c = cur && TR[cur]; if (!c) return; if (document.hidden) c.el.pause(); else if (OR.S.mus) { var q = c.el.play(); if (q && q.catch) q.catch(function () { }); } }); }
   }
+  function startTheme() { if (era) fadeTo(want(era)); }
   A.theme = function () { return themeOn; };
   A.ready = function () { return !!ac; };
   A.setSnd = function (on) { if (ac) sfxG.gain.setTargetAtTime(on ? 0.8 : 0, ac.currentTime, 0.05); };
-  A.setMus = function (on) { if (ac) musG.gain.cancelScheduledValues(ac.currentTime); if (ac) musG.gain.setTargetAtTime(on ? 0.55 : 0, ac.currentTime, 0.2); if (theme) { if (on) { var q = theme.play(); if (q && q.catch) q.catch(function () { }); } else theme.pause(); } };
+  A.setMus = function (on) { if (ac) musG.gain.cancelScheduledValues(ac.currentTime); if (ac) musG.gain.setTargetAtTime(on ? 0.55 : 0, ac.currentTime, 0.2); var tc = cur && TR[cur]; if (tc) { if (on) { var q = tc.el.play(); if (q && q.catch) q.catch(function () { }); } else tc.el.pause(); } };
   function tone(f, at, dur, type, vol, f2, out) {
     var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + (at || 0);
     o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dur);
@@ -59703,7 +59718,8 @@ Object.assign(OR.ICON_FIX, {
   A.music = function (n, force) {
     if (n === era && !force) return; era = n; piece = null; step = 0;
     if (!ac) return;
-    if (themeOn) return;
+    if (themeOn || cur) { fadeTo(want(era)); return; }
+    if (window.Audio && !bad.origo_theme) { fadeTo(want(era)); if (cur) return; }
     if (drone) { try { drone.g.gain.setTargetAtTime(0.0001, ac.currentTime, 0.6); drone.o1.stop(ac.currentTime + 3); drone.o2.stop(ac.currentTime + 3); } catch (e) { } }
     var E = ERAS[era] || ERAS[1], o1 = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain(), lp = ac.createBiquadFilter();
     o1.type = o2.type = 'triangle'; o1.frequency.value = hz(E.root - 12); o2.frequency.value = hz(E.root - 5) * 1.003; lp.type = 'lowpass'; lp.frequency.value = 500;
